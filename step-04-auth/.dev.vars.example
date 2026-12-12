@@ -1,0 +1,3 @@
+BETTER_AUTH_URL=http://localhost:5173
+BETTER_AUTH_SECRET=replace-with-a-random-secret-at-least-32-characters
+MCP_RESOURCE_URL=http://localhost:5173/mcp
