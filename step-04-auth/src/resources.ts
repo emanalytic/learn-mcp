@@ -1,13 +1,18 @@
 import { McpServer, ResourceNotFoundError, ResourceTemplate } from "@modelcontextprotocol/server";
 import { noteKey, noteSchema, noteSummarySchema } from "./notes.ts";
+import type { TenantContext } from "./tenant.ts";
 
 const resourceListLimit = 1_000;
 
-export function registerNoteResources(server: McpServer, notes: KVNamespace): void {
+export function registerNoteResources(
+	server: McpServer,
+	notes: KVNamespace,
+	tenant: TenantContext,
+): void {
 	const noteTemplate = new ResourceTemplate("note://{id}", {
 		list: async () => {
 			const page = await notes.list({
-				prefix: "note:",
+				prefix: `org:${tenant.orgId}:user:${tenant.userId}:note:`,
 				limit: resourceListLimit,
 			});
 			if (!page.list_complete) {
@@ -50,7 +55,10 @@ export function registerNoteResources(server: McpServer, notes: KVNamespace): vo
 				throw new ResourceNotFoundError(uri.href);
 			}
 
-			const storedNote = await notes.get<unknown>(noteKey(noteIdResult.data), "json");
+			const storedNote = await notes.get<unknown>(
+				noteKey(noteIdResult.data, tenant),
+				"json",
+			);
 			if (storedNote === null) {
 				throw new ResourceNotFoundError(uri.href);
 			}

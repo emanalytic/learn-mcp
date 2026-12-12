@@ -1,5 +1,5 @@
 {
-	"name": "learn-mcp-step-03",
+	"name": "learn-mcp-step-04",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -14,13 +14,10 @@
 		"typecheck": "cf workers types && tsc --noEmit"
 	},
 	"dependencies": {
-		"@better-auth/cimd": "1.7.30",
-		"@better-auth/drizzle-adapter": "1.7.30",
 		"@better-auth/mcp": "1.7.30",
 		"@modelcontextprotocol/server": "2.4.0",
 		"agents": "0.36.0",
 		"better-auth": "1.7.30",
-		"drizzle-orm": "0.45.4",
 		"zod": "4.6.7"
 	},
 	"devDependencies": {

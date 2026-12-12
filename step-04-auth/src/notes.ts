@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
+import type { TenantContext } from "./tenant.ts";
 
 export const noteSchema = z
 	.object({
@@ -52,13 +53,14 @@ function createNoteError(
 	};
 }
 
-export function noteKey(noteId: string): string {
-	return `note:${noteId}`;
+export function noteKey(noteId: string, tenant: TenantContext): string {
+	return `org:${tenant.orgId}:user:${tenant.userId}:note:${noteId}`;
 }
 
 export function registerNoteTools(
 	server: McpServer,
 	notes: KVNamespace,
+	tenant: TenantContext,
 	notifyResourceListChanged: () => void,
 ): void {
 	const listInputSchema = z
@@ -105,7 +107,7 @@ export function registerNoteTools(
 		},
 		async ({ limit, cursor }) => {
 			const page = await notes.list({
-				prefix: "note:",
+				prefix: `org:${tenant.orgId}:user:${tenant.userId}:note:`,
 				limit,
 				...(cursor === undefined ? {} : { cursor }),
 			});
@@ -163,11 +165,11 @@ export function registerNoteTools(
 			},
 		},
 		async ({ noteId }) => {
-			const storedNote = await notes.get<unknown>(noteKey(noteId), "json");
+			const storedNote = await notes.get<unknown>(noteKey(noteId, tenant), "json");
 			if (storedNote === null) {
 				return createNoteError(
 					"NOTE_NOT_FOUND",
-					`No note was found with ID ${noteId}.`,
+					"No note was found with that ID.",
 					"Call list_notes to find an existing note ID.",
 				);
 			}
@@ -236,7 +238,7 @@ export function registerNoteTools(
 				updatedAt: now,
 			});
 
-			await notes.put(noteKey(note.id), JSON.stringify(note), {
+			await notes.put(noteKey(note.id, tenant), JSON.stringify(note), {
 				metadata: noteSummarySchema.parse({
 					id: note.id,
 					title: note.title,
@@ -284,12 +286,12 @@ export function registerNoteTools(
 			},
 		},
 		async ({ noteId }) => {
-			const key = noteKey(noteId);
+			const key = noteKey(noteId, tenant);
 			const existingNote = await notes.get(key);
 			if (existingNote === null) {
 				return createNoteError(
 					"NOTE_NOT_FOUND",
-					`No note was found with ID ${noteId}; nothing was deleted.`,
+					"No note was found with that ID; nothing was deleted.",
 					"Call list_notes to find an existing note ID.",
 				);
 			}

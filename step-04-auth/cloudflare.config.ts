@@ -7,6 +7,7 @@ export default defineConfig({
 		compatibilityDate: "2026-12-12",
 		entrypoint,
 		env: {
+			NOTES: bindings.kv({ id: "local-learn-mcp-step-04-notes" }),
 			AUTH_DB: bindings.d1({ name: "learn-mcp-step-04-auth" }),
 		},
 	},
