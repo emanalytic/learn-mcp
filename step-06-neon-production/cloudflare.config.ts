@@ -11,6 +11,9 @@ export default defineConfig({
 		entrypoint,
 		env: {
 			AUTH_DB: bindings.d1({ name: "learn-mcp-step-06-auth" }),
+			BETTER_AUTH_SECRET: bindings.secret(),
+			BETTER_AUTH_URL: bindings.text("http://localhost:5173"),
+			MCP_RESOURCE_URL: bindings.text("http://localhost:5173/mcp"),
 			...(hyperdriveId
 				? {
 						HYPERDRIVE: bindings.hyperdrive({
