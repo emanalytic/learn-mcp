@@ -25,6 +25,17 @@ const signInPage = `<!doctype html>
 <script>
 const form = document.querySelector("#form");
 const status = document.querySelector("#status");
+function getOAuthQuery() {
+  const params = new URLSearchParams(location.search);
+  const signedNames = new Set(params.getAll("ba_param"));
+  const signedParams = new URLSearchParams();
+  for (const [key, value] of params) {
+    if (key === "sig" || key === "ba_param" || signedNames.has(key)) {
+      signedParams.append(key, value);
+    }
+  }
+  return signedParams.toString();
+}
 form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const values = Object.fromEntries(new FormData(form));
@@ -42,7 +53,7 @@ form.addEventListener("submit", async (event) => {
     status.textContent = "Sign-in failed. Check your details and try again.";
     return;
   }
-  const oauthQuery = new URLSearchParams(location.search).get("oauth_query");
+  const oauthQuery = getOAuthQuery();
   if (!oauthQuery) {
     status.textContent = "Signed in. Return to your MCP client to continue.";
     return;
@@ -72,7 +83,18 @@ const consentPage = `<!doctype html>
 <p id="status" role="status"></p>
 <script>
 const query = new URLSearchParams(location.search);
-const oauthQuery = query.get("oauth_query");
+function getOAuthQuery() {
+  const params = new URLSearchParams(location.search);
+  const signedNames = new Set(params.getAll("ba_param"));
+  const signedParams = new URLSearchParams();
+  for (const [key, value] of params) {
+    if (key === "sig" || key === "ba_param" || signedNames.has(key)) {
+      signedParams.append(key, value);
+    }
+  }
+  return signedParams.toString();
+}
+const oauthQuery = getOAuthQuery();
 document.querySelector("#details").textContent =
   "Client " + (query.get("client_id") || "unknown") + " requests: " +
   (query.get("scope") || "no named scopes");
