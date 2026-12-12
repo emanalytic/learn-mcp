@@ -1,10 +1,24 @@
 import { Client } from "pg";
 import type { TenantContext } from "./tenant.ts";
 
+// Log enough to diagnose a failure without ever writing the connection string
+// (which holds the password) to the logs.
+function describeError(error: unknown) {
+	if (!(error instanceof Error)) {
+		return { name: "UnknownError", message: String(error) };
+	}
+	const code = (error as Error & { code?: unknown }).code;
+	return {
+		name: error.name,
+		message: error.message,
+		...(code === undefined ? {} : { code: String(code) }),
+	};
+}
+
 function createClient(connectionString: string): Client {
 	const client = new Client({ connectionString });
 	client.on("error", (error: Error) => {
-		console.error("Postgres connection error", { name: error.name });
+		console.error("Postgres connection error", describeError(error));
 	});
 	return client;
 }
@@ -45,9 +59,7 @@ export function databaseToolError(
 	error: unknown,
 	message = "The sales data request could not be completed. Check the filters and try again.",
 ) {
-	console.error(`${toolName} database operation failed`, {
-		name: error instanceof Error ? error.name : "UnknownError",
-	});
+	console.error(`${toolName} database operation failed`, describeError(error));
 	return {
 		isError: true as const,
 		content: [
