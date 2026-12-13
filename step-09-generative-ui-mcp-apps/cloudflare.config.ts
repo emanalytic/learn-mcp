@@ -60,7 +60,7 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		worker: {
-			name: "learn-mcp-step-09",
+			name: "learn-mcp-step-10",
 			compatibilityDate: "2026-12-13",
 			entrypoint,
 			env: {
