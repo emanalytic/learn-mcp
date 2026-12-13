@@ -63,11 +63,6 @@ export default defineConfig(({ mode }) => {
 			name: "learn-mcp-step-08",
 			compatibilityDate: "2026-12-12",
 			entrypoint,
-			observability: {
-				enabled: true,
-				headSamplingRate: 1,
-				redactQueryString: true,
-			},
 			env: {
 				AUTH_DB: bindings.d1({
 					name: "learn-mcp-step-08-auth",

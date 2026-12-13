@@ -9,10 +9,16 @@ const enterpriseUrl = (process.env.ENTERPRISE_DATABASE_URLS ?? "")
 	.split(",")
 	.map((value) => value.trim())
 	.filter(Boolean)[0];
-const targets = [
-	{ company: "shared", orgId: process.env.POLICY_SHARED_ORG_ID, url: sharedUrl },
-	{ company: "enterprise", orgId: process.env.POLICY_ENTERPRISE_ORG_ID, url: enterpriseUrl },
-];
+const targets = [{ company: "shared", orgId: process.env.POLICY_SHARED_ORG_ID, url: sharedUrl }];
+if (process.env.POLICY_ENTERPRISE_ORG_ID) {
+	targets.push({
+		company: "enterprise",
+		orgId: process.env.POLICY_ENTERPRISE_ORG_ID,
+		url: enterpriseUrl,
+	});
+} else {
+	console.log("Skipping enterprise embeddings; set POLICY_ENTERPRISE_ORG_ID to include that company.");
+}
 if (!accountId || !apiToken)
 	throw new Error("Set WORKERS_AI_ACCOUNT_ID and WORKERS_AI_API_TOKEN in .dev.vars.");
 for (const target of targets) {
