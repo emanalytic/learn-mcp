@@ -6,12 +6,16 @@ import { createAuth, type AuthEnvironment } from "./auth.ts";
 import { registerAdminTools } from "./admin-tools.ts";
 import { registerCompanySettingsTools } from "./company-settings.ts";
 import { registerOrderTools } from "./order-tools.ts";
+import { registerRetrievalTools } from "./retrieval-tools.ts";
 import { registerSalesTools } from "./sales.ts";
 import { parseTenantContext, resolveTenant } from "./tenant.ts";
 import { lookupTenantTier, routeTenant, type TenantDatabaseEnvironment } from "./tenant-router.ts";
 
 interface WorkerEnvironment extends AuthEnvironment, TenantDatabaseEnvironment {
 	SETTINGS_CACHE?: KVNamespace;
+	AI?: Ai;
+	TEST_EMBEDDER?: string;
+	RETRIEVAL_THRESHOLD?: string;
 }
 
 const acceptInvitationPath = "/accept-invitation";
@@ -210,7 +214,7 @@ document.querySelector("#deny").addEventListener("click", () => submit(false));
 function createServer(context: McpRequestContext): McpServer {
 	const tenant = parseTenantContext(context.authInfo?.extra?.tenant);
 	const server = new McpServer({
-		name: "learn-mcp-step-07",
+		name: "learn-mcp-step-08",
 		version: "1.0.0",
 	});
 	// One route per request: the first tool that needs a database resolves it, and
@@ -225,6 +229,14 @@ function createServer(context: McpRequestContext): McpServer {
 	registerOrderTools(server, getConnectionString, tenant);
 	registerAdminTools(server, env.AUTH_DB, tenant, env.BETTER_AUTH_URL);
 	registerCompanySettingsTools(server, getConnectionString, env.SETTINGS_CACHE, tenant);
+	registerRetrievalTools(
+		server,
+		getConnectionString,
+		tenant,
+		env.AI,
+		env.TEST_EMBEDDER ?? "off",
+		env.RETRIEVAL_THRESHOLD,
+	);
 	return server;
 }
 

@@ -22,7 +22,11 @@ const responseSchema = z
 
 let requestId = 1;
 
-async function sendRequest(method: string, params: Record<string, unknown>) {
+async function sendRequest(
+	method: string,
+	params: Record<string, unknown>,
+	requestTenant: TenantContext = tenant,
+) {
 	const id = requestId++;
 	const response = await mcpHandler.fetch(
 		new Request("https://example.com/mcp", {
@@ -53,7 +57,7 @@ async function sendRequest(method: string, params: Record<string, unknown>) {
 				clientId: "test-client",
 				scopes: ["mcp:read", "mcp:write"],
 				resource: new URL("https://example.com/mcp"),
-				extra: { tenant },
+				extra: { tenant: requestTenant },
 			},
 		},
 	);
@@ -96,18 +100,44 @@ it("registers the reviewed read and write tools", async () => {
 		"remove_member",
 		"get_company_settings",
 		"update_company_settings",
+		"search_sales_policy",
+		"find_products",
+		"add_policy_document",
 	]);
 	for (const tool of result.tools.filter(
 		(item) =>
-			!["create_order", "invite_member", "update_company_settings", "remove_member"].includes(
-				item.name,
-			),
+			![
+				"create_order",
+				"invite_member",
+				"update_company_settings",
+				"remove_member",
+				"add_policy_document",
+			].includes(item.name),
 	)) {
 		expect(tool.annotations?.readOnlyHint).toBe(true);
 	}
 	expect(result.tools.find((tool) => tool.name === "create_order")?.annotations?.readOnlyHint).toBe(
 		false,
 	);
+	expect(
+		result.tools.find((tool) => tool.name === "add_policy_document")?.annotations?.readOnlyHint,
+	).toBe(false);
+});
+
+it("does not let a company member add or replace policy documents", async () => {
+	const response = await sendRequest(
+		"tools/call",
+		{
+			name: "add_policy_document",
+			arguments: { title: "discounts.md", content: "A member must not replace policy." },
+		},
+		{ ...tenant, role: "member" },
+	);
+
+	expect(response.result).toMatchObject({
+		isError: true,
+		structuredContent: { code: "FORBIDDEN" },
+	});
 });
 
 it("rejects arbitrary SQL instead of exposing a query input", async () => {

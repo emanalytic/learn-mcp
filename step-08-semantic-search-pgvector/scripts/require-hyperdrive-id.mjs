@@ -10,24 +10,32 @@ if (existsSync(varsPath)) {
 }
 
 const required = [
+	"AUTH_DATABASE_ID",
 	"HYPERDRIVE_ID",
-	"HYPERDRIVE_ENTERPRISE_ID",
 	"SETTINGS_CACHE_ID",
-	"PUBLIC_WORKER_URL",
 ];
 const missing = required.filter((name) => !(process.env[name] ?? values[name])?.trim());
+const enterpriseCompanyId = process.env.POLICY_ENTERPRISE_ORG_ID ?? values.POLICY_ENTERPRISE_ORG_ID;
+const enterpriseHyperdriveId =
+	process.env.HYPERDRIVE_ENTERPRISE_ID ?? values.HYPERDRIVE_ENTERPRISE_ID;
+if (enterpriseCompanyId?.trim() && !enterpriseHyperdriveId?.trim()) {
+	missing.push("HYPERDRIVE_ENTERPRISE_ID");
+}
 if (missing.length > 0) {
 	throw new Error(
-		`Set ${missing.join(", ")} in .dev.vars before deploying. Use this step's shared and dedicated Hyperdrive configs, its settings KV namespace, and the public HTTPS Worker origin.`,
+		`Set ${missing.join(", ")} in .dev.vars before deploying. Configure the enterprise Hyperdrive when POLICY_ENTERPRISE_ORG_ID is set.`,
 	);
 }
 
-const publicWorkerUrl = new URL(process.env.PUBLIC_WORKER_URL ?? values.PUBLIC_WORKER_URL);
-if (
-	publicWorkerUrl.protocol !== "https:" ||
-	publicWorkerUrl.pathname !== "/" ||
-	publicWorkerUrl.search !== "" ||
-	publicWorkerUrl.hash !== ""
-) {
-	throw new Error("PUBLIC_WORKER_URL must be the public HTTPS origin, without a path or query.");
+const configuredPublicWorkerUrl = process.env.PUBLIC_WORKER_URL ?? values.PUBLIC_WORKER_URL;
+if (configuredPublicWorkerUrl?.trim()) {
+	const publicWorkerUrl = new URL(configuredPublicWorkerUrl);
+	if (
+		publicWorkerUrl.protocol !== "https:" ||
+		publicWorkerUrl.pathname !== "/" ||
+		publicWorkerUrl.search !== "" ||
+		publicWorkerUrl.hash !== ""
+	) {
+		throw new Error("PUBLIC_WORKER_URL must be the public HTTPS origin, without a path or query.");
+	}
 }

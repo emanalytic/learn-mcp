@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 
 const sourceDirectory = fileURLToPath(new URL("../src/", import.meta.url));
 const failures = [];
-const businessTables = /\b(?:customers|categories|products|orders|order_items|flat_sales)\b/i;
+const businessTables =
+	/\b(?:customers|categories|products|orders|order_items|policy_documents|policy_passages|flat_sales)\b/i;
 const queryCalls =
 	/\.query(?:<[\s\S]*?>)?\s*\(\s*(`[\s\S]*?`|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")/g;
 

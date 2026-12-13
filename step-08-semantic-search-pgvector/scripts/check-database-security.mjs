@@ -3,7 +3,7 @@ import { Client } from "pg";
 const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString) {
 	throw new Error(
-		"Set TEST_DATABASE_URL to the isolated Step 6 test branch before checking database security.",
+		"Set TEST_DATABASE_URL to the isolated Step 8 test branch before checking database security.",
 	);
 }
 
@@ -14,6 +14,8 @@ const expectedTables = [
 	["public", "products"],
 	["public", "orders"],
 	["public", "order_items"],
+	["public", "policy_documents"],
+	["public", "policy_passages"],
 	["public", "tenants"],
 	["staging", "flat_sales"],
 ];
@@ -61,7 +63,7 @@ try {
 			has_table_privilege($1, c.oid, 'TRUNCATE') AS can_truncate
 		FROM pg_class c
 		JOIN pg_namespace n ON n.oid = c.relnamespace
-		WHERE (n.nspname = 'public' AND c.relname IN ('customers', 'categories', 'products', 'orders', 'order_items', 'tenants'))
+		WHERE (n.nspname = 'public' AND c.relname IN ('customers', 'categories', 'products', 'orders', 'order_items', 'policy_documents', 'policy_passages', 'tenants'))
 			OR (n.nspname = 'staging' AND c.relname = 'flat_sales')
 		ORDER BY n.nspname, c.relname`,
 		[connectorRole],
@@ -84,10 +86,24 @@ try {
 			failures.push(`No matching tenant USING and WITH CHECK policy exists on ${key}.`);
 		}
 		if (!table.can_select) failures.push(`The connector role cannot read ${key}.`);
-		if (["public.orders", "public.order_items"].includes(key) && !table.can_insert) {
+		if (
+			[
+				"public.orders",
+				"public.order_items",
+				"public.policy_documents",
+				"public.policy_passages",
+			].includes(key) &&
+			!table.can_insert
+		) {
 			failures.push(`The connector role cannot insert into ${key}.`);
 		}
-		if (table.can_update || table.can_delete) {
+		const policyTable = ["public.policy_documents", "public.policy_passages"].includes(key);
+		if (policyTable && !table.can_delete) {
+			failures.push(
+				`The connector role needs tenant-scoped delete rights on ${key} to replace a policy document.`,
+			);
+		}
+		if (table.can_update || (!policyTable && table.can_delete)) {
 			failures.push(`The connector role has unnecessary update or delete rights on ${key}.`);
 		}
 		if (table.can_truncate) failures.push(`The connector role can truncate ${key}.`);

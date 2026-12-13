@@ -24,11 +24,16 @@ const localVariables = readDevVars();
 const setting = (name: string) => process.env[name] ?? localVariables[name];
 
 export default defineConfig(({ mode }) => {
+	const configuredAuthDatabaseId = setting("AUTH_DATABASE_ID");
+	// Keep Vitest's D1 fixtures isolated from the learner's local dev database.
+	const authDatabaseId =
+		mode === "test" ? "00000000-0000-4000-8000-000000000008" : configuredAuthDatabaseId;
 	const hyperdriveId = setting("HYPERDRIVE_ID");
 	const localConnectionString = setting("HYPERDRIVE_LOCAL_CONNECTION_STRING");
 	const enterpriseHyperdriveId = setting("HYPERDRIVE_ENTERPRISE_ID");
 	const enterpriseLocalConnectionString = setting("HYPERDRIVE_ENTERPRISE_LOCAL_CONNECTION_STRING");
 	const settingsCacheId = setting("SETTINGS_CACHE_ID");
+	const retrievalThreshold = setting("RETRIEVAL_THRESHOLD") ?? "0.45";
 	const localMode = mode === "development" || mode === "test";
 	const publicWorkerUrl = setting("PUBLIC_WORKER_URL");
 	let workerOrigin = "http://localhost:5173";
@@ -55,14 +60,25 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		worker: {
-			name: "learn-mcp-step-07",
+			name: "learn-mcp-step-08",
 			compatibilityDate: "2026-12-12",
 			entrypoint,
+			observability: {
+				enabled: true,
+				headSamplingRate: 1,
+				redactQueryString: true,
+			},
 			env: {
-				AUTH_DB: bindings.d1({ name: "learn-mcp-step-07-auth" }),
+				AUTH_DB: bindings.d1({
+					name: "learn-mcp-step-08-auth",
+					...(authDatabaseId ? { id: authDatabaseId } : {}),
+				}),
 				BETTER_AUTH_SECRET: bindings.secret(),
 				BETTER_AUTH_URL: bindings.text(workerOrigin),
 				MCP_RESOURCE_URL: bindings.text(`${workerOrigin}/mcp`),
+				RETRIEVAL_THRESHOLD: bindings.text(retrievalThreshold),
+				TEST_EMBEDDER: bindings.text(mode === "test" ? "deterministic" : "off"),
+				AI: bindings.ai({ dev: { remote: true } }),
 				...(settingsCacheId ? { SETTINGS_CACHE: bindings.kv({ id: settingsCacheId }) } : {}),
 				...(hyperdriveId
 					? {

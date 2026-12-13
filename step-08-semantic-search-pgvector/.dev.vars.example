@@ -3,6 +3,8 @@
 DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/DBNAME?sslmode=require
 TEST_OWNER_DATABASE_URL=postgresql://OWNER:PASSWORD@HOST/DBNAME?sslmode=require
 TEST_DATABASE_URL=postgresql://stockroom_step06_connector:PASSWORD@HOST/DBNAME?sslmode=require
+# Cloudflare D1 database ID for learn-mcp-step-08-auth (used to share local state with migrations).
+AUTH_DATABASE_ID=
 # Hyperdrive: the ID from `cf hyperdrive create`, and the connector connection string for local dev.
 HYPERDRIVE_ID=
 HYPERDRIVE_LOCAL_CONNECTION_STRING=postgresql://stockroom_step06_connector:PASSWORD@HOST/DBNAME?sslmode=require
@@ -17,3 +19,11 @@ BETTER_AUTH_SECRET=replace-with-a-random-string-of-at-least-32-characters
 # The public HTTPS origin used by OAuth after deployment, without a path.
 # Local development uses http://localhost:5173 automatically.
 PUBLIC_WORKER_URL=
+# Workers AI API credentials for the local policy embedding and evaluation scripts.
+# Use this distinct token name; cf deploy reads CLOUDFLARE_API_TOKEN for authentication.
+WORKERS_AI_ACCOUNT_ID=
+WORKERS_AI_API_TOKEN=
+# Company IDs from list_my_companies: one shared-tier and one enterprise-tier.
+POLICY_SHARED_ORG_ID=
+POLICY_ENTERPRISE_ORG_ID=
+RETRIEVAL_THRESHOLD=0.45

@@ -1,9 +1,23 @@
 import { Client } from "pg";
 
-const connectionString = process.env.DATABASE_URL;
-const orgId = process.argv[2];
+const enterprise = process.argv.includes("--enterprise");
+const positionalArguments = process.argv.slice(2).filter((argument) => argument !== "--enterprise");
+const orgId = positionalArguments[0];
+if (positionalArguments.length !== 1) {
+	throw new Error("Pass exactly one company UUID; add --enterprise to seed the dedicated branch.");
+}
+const connectionString = enterprise
+	? (process.env.ENTERPRISE_DATABASE_URLS ?? "")
+			.split(",")
+			.map((value) => value.trim())
+			.filter(Boolean)[0]
+	: process.env.DATABASE_URL;
 if (!connectionString) {
-	throw new Error("Set DATABASE_URL to the development Neon branch before seeding.");
+	throw new Error(
+		enterprise
+			? "Set the dedicated Step 8 owner URL in ENTERPRISE_DATABASE_URLS before seeding."
+			: "Set DATABASE_URL to the shared Step 8 Neon branch before seeding.",
+	);
 }
 if (
 	!orgId ||
@@ -36,7 +50,8 @@ try {
 			[demoOrgId],
 		);
 		const products = await client.query(
-			`SELECT p.name, c.name AS category_name, p.current_unit_price::text AS current_unit_price
+			`SELECT p.name, p.sku, c.name AS category_name,
+				p.current_unit_price::text AS current_unit_price, p.description
 			FROM products p
 			JOIN categories c ON c.org_id = p.org_id AND c.category_id = p.category_id
 			WHERE p.org_id = $1::uuid
@@ -80,16 +95,25 @@ try {
 		}
 		for (const product of products.rows) {
 			await client.query(
-				`INSERT INTO products (org_id, product_id, category_id, name, current_unit_price)
+				`INSERT INTO products (org_id, product_id, category_id, name, current_unit_price, description, sku)
 				VALUES (
 					$1::uuid,
 					md5('product:' || $1::text || ':' || $2)::uuid,
 					md5('category:' || $1::text || ':' || $3)::uuid,
 					$2,
-					$4::numeric
+					$4::numeric,
+					$5,
+					$6
 				)
 				ON CONFLICT (org_id, product_id) DO NOTHING`,
-				[orgId, product.name, product.category_name, product.current_unit_price],
+				[
+					orgId,
+					product.name,
+					product.category_name,
+					product.current_unit_price,
+					product.description,
+					product.sku,
+				],
 			);
 		}
 		for (const order of orders.rows) {
@@ -120,7 +144,9 @@ try {
 			);
 		}
 		await client.query("COMMIT");
-		console.log("Copied demo sales into the selected company.");
+		console.log(
+			`Copied demo sales into the selected ${enterprise ? "enterprise" : "shared"} company.`,
+		);
 	} catch (error) {
 		await client.query("ROLLBACK");
 		throw error;

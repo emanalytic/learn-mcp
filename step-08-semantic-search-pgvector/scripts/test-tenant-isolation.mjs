@@ -17,6 +17,7 @@ const fixtures = tenants.map(() => ({
 	categoryId: crypto.randomUUID(),
 	productId: crypto.randomUUID(),
 	orderId: crypto.randomUUID(),
+	policyDocumentId: crypto.randomUUID(),
 }));
 const tables = [
 	["public", "customers"],
@@ -24,9 +25,12 @@ const tables = [
 	["public", "products"],
 	["public", "orders"],
 	["public", "order_items"],
+	["public", "policy_documents"],
+	["public", "policy_passages"],
 	["staging", "flat_sales"],
 ];
 const failures = [];
+const testVector = `[${Array.from({ length: 1024 }, (_, index) => (index === 0 ? 1 : 0)).join(",")}]`;
 
 function createClient(connectionString, label) {
 	const client = new Client({ connectionString });
@@ -87,6 +91,14 @@ async function seedFixtures(client) {
 					`Isolation category ${suffix}`,
 				],
 			);
+			await client.query(
+				"INSERT INTO public.policy_documents (org_id, document_id, title, created_by) VALUES ($1, $2, $3, $4)",
+				[orgId, fixture.policyDocumentId, `isolation-${suffix}.md`, "tenant-isolation-test"],
+			);
+			await client.query(
+				"INSERT INTO public.policy_passages (org_id, document_id, line, content, embedding) VALUES ($1, $2, 1, $3, $4::vector)",
+				[orgId, fixture.policyDocumentId, `Isolation policy ${suffix}`, testVector],
+			);
 		}
 		await client.query("COMMIT");
 	} catch (error) {
@@ -142,6 +154,20 @@ async function checkConnectorView(client) {
 			}
 		}
 		await client.query("ROLLBACK TO SAVEPOINT cross_tenant_write");
+
+		await client.query("SAVEPOINT cross_tenant_policy_write");
+		try {
+			await client.query(
+				"INSERT INTO public.policy_passages (org_id, document_id, line, content, embedding) VALUES ($1, $2, 2, 'Cross-company policy write', $3::vector)",
+				[tenantB, tenantBFixture.policyDocumentId, testVector],
+			);
+			failures.push("The connector inserted another company's policy passage.");
+		} catch (error) {
+			if (!(error instanceof Error) || !("code" in error) || error.code !== "42501") {
+				throw error;
+			}
+		}
+		await client.query("ROLLBACK TO SAVEPOINT cross_tenant_policy_write");
 		await client.query("COMMIT");
 	} catch (error) {
 		await client.query("ROLLBACK");
@@ -156,6 +182,7 @@ async function removeFixtures(client) {
 			await client.query("SELECT set_config('app.tenant_id', $1, true)", [orgId]);
 			await client.query("DELETE FROM order_items WHERE org_id = $1::uuid", [orgId]);
 			await client.query("DELETE FROM orders WHERE org_id = $1::uuid", [orgId]);
+			await client.query("DELETE FROM policy_documents WHERE org_id = $1::uuid", [orgId]);
 			await client.query("DELETE FROM staging.flat_sales WHERE org_id = $1::uuid", [orgId]);
 			await client.query("DELETE FROM products WHERE org_id = $1::uuid", [orgId]);
 			await client.query("DELETE FROM categories WHERE org_id = $1::uuid", [orgId]);

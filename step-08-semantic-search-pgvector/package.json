@@ -1,5 +1,5 @@
 {
-	"name": "learn-mcp-step-07",
+	"name": "learn-mcp-step-08",
 	"private": true,
 	"type": "module",
 	"scripts": {
@@ -9,12 +9,16 @@
 		"db:migrate": "node --env-file-if-exists=.dev.vars scripts/migrate.mjs",
 		"db:migrate-all": "node --env-file-if-exists=.dev.vars scripts/migrate-all.mjs",
 		"db:seed": "node --env-file-if-exists=.dev.vars scripts/seed-company.mjs",
+		"db:set-tier": "node --env-file-if-exists=.dev.vars scripts/set-tenant-tier.mjs",
 		"db:check-security": "node --env-file-if-exists=.dev.vars scripts/check-database-security.mjs",
 		"db:check-queries": "node --env-file-if-exists=.dev.vars scripts/check-tenant-query-scope.mjs",
 		"db:test-isolation": "node --env-file-if-exists=.dev.vars scripts/test-tenant-isolation.mjs",
+		"embed": "node --env-file-if-exists=.dev.vars scripts/embed-policies.mjs",
+		"eval:retrieval": "node --env-file-if-exists=.dev.vars scripts/eval-retrieval.mjs",
+		"eval:retrieval:ci": "node --env-file-if-exists=.dev.vars scripts/eval-retrieval.mjs --deterministic",
 		"check": "cf workers types && vp check",
 		"format": "vp fmt",
-		"test": "vp test",
+		"test": "vp test && node --env-file-if-exists=.dev.vars scripts/eval-retrieval.mjs --deterministic",
 		"typecheck": "cf workers types && tsc --noEmit"
 	},
 	"dependencies": {
